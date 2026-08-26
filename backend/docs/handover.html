@@ -1,0 +1,1150 @@
+<title>Lab Anomaly Handover</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;450;500;600&display=swap">
+
+<style>
+  :root {
+    --paper:        #F6F7F6;
+    --surface:      #FFFFFF;
+    --sunk:         #EDEFEE;
+    --ink:          #171C1A;
+    --ink-soft:     #4A5450;
+    --ink-faint:    #7C8783;
+    --rule:         #DBE0DD;
+    --rule-strong:  #C2C9C5;
+    --accent:       #0E6157;
+    --accent-ink:   #0A4740;
+    --accent-soft:  #E2EDEA;
+    --critical:     #A2322A;
+    --critical-soft:#F6E7E5;
+    --warn:         #7F5A10;
+    --warn-soft:    #F8EEDC;
+    --pass:         #2C6A4E;
+    --pass-soft:    #E4EFE8;
+
+    --shadow: 0 1px 2px rgba(23, 28, 26, .04), 0 2px 8px rgba(23, 28, 26, .04);
+
+    --display: "Newsreader", ui-serif, Georgia, "Times New Roman", serif;
+    --sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:        #111614;
+      --surface:      #191F1C;
+      --sunk:         #0C100E;
+      --ink:          #E7ECE9;
+      --ink-soft:     #A4AFAA;
+      --ink-faint:    #737E79;
+      --rule:         #2A322E;
+      --rule-strong:  #3C453F;
+      --accent:       #57C4B0;
+      --accent-ink:   #82D8C8;
+      --accent-soft:  #16322D;
+      --critical:     #E39189;
+      --critical-soft:#34201D;
+      --warn:         #DDB367;
+      --warn-soft:    #2F2718;
+      --pass:         #74C296;
+      --pass-soft:    #163024;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 2px 10px rgba(0,0,0,.22);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --paper:        #111614;
+    --surface:      #191F1C;
+    --sunk:         #0C100E;
+    --ink:          #E7ECE9;
+    --ink-soft:     #A4AFAA;
+    --ink-faint:    #737E79;
+    --rule:         #2A322E;
+    --rule-strong:  #3C453F;
+    --accent:       #57C4B0;
+    --accent-ink:   #82D8C8;
+    --accent-soft:  #16322D;
+    --critical:     #E39189;
+    --critical-soft:#34201D;
+    --warn:         #DDB367;
+    --warn-soft:    #2F2718;
+    --pass:         #74C296;
+    --pass-soft:    #163024;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 2px 10px rgba(0,0,0,.22);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection { background: var(--accent-soft); color: var(--accent-ink); }
+
+  a { color: var(--accent); text-underline-offset: 2px; }
+  a:focus-visible,
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+
+  code, .mono { font-family: var(--mono); font-size: .855em; }
+
+  code:not(pre code) {
+    background: var(--sunk);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: .08em .34em;
+    white-space: nowrap;
+  }
+
+  /* ── shell ─────────────────────────────────────────────────────── */
+
+  .shell {
+    display: grid;
+    grid-template-columns: 232px minmax(0, 1fr);
+    gap: 56px;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 40px 140px;
+  }
+
+  .rail { padding-top: 64px; }
+
+  .rail-inner {
+    position: sticky;
+    top: 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+  }
+
+  .rail-label {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin: 0 0 10px;
+  }
+
+  .toc { display: flex; flex-direction: column; }
+
+  .toc a {
+    display: block;
+    padding: 5px 0 5px 12px;
+    border-left: 2px solid var(--rule);
+    color: var(--ink-soft);
+    text-decoration: none;
+    font-size: 13.5px;
+    line-height: 1.35;
+    transition: color .13s, border-color .13s;
+  }
+
+  .toc a:hover { color: var(--accent); border-left-color: var(--accent); }
+
+  .legend { display: flex; flex-direction: column; gap: 8px; }
+  .legend-row { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; line-height: 1.4; color: var(--ink-soft); }
+  .legend-row .chip { flex-shrink: 0; }
+
+  /* ── main column ───────────────────────────────────────────────── */
+
+  main { padding-top: 64px; min-width: 0; }
+
+  .col { max-width: 68ch; }
+
+  /* ── masthead ──────────────────────────────────────────────────── */
+
+  .masthead { margin-bottom: 60px; }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 18px;
+  }
+
+  h1 {
+    font-family: var(--display);
+    font-weight: 500;
+    font-size: clamp(34px, 5vw, 50px);
+    line-height: 1.08;
+    letter-spacing: -.018em;
+    text-wrap: balance;
+    margin: 0 0 20px;
+  }
+
+  .standfirst {
+    font-family: var(--display);
+    font-size: 20px;
+    line-height: 1.5;
+    color: var(--ink-soft);
+    margin: 0;
+    max-width: 60ch;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 30px;
+    margin-top: 30px;
+    padding-top: 22px;
+    border-top: 1px solid var(--rule);
+  }
+
+  .meta-item { display: flex; flex-direction: column; gap: 1px; }
+  .meta-key {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+  .meta-val { font-size: 14.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+  /* ── sections ──────────────────────────────────────────────────── */
+
+  section { margin-bottom: 68px; scroll-margin-top: 32px; }
+
+  h2 {
+    font-family: var(--display);
+    font-weight: 500;
+    font-size: 30px;
+    line-height: 1.18;
+    letter-spacing: -.012em;
+    text-wrap: balance;
+    margin: 0 0 8px;
+    padding-top: 20px;
+    border-top: 2px solid var(--ink);
+  }
+
+  .section-note {
+    font-size: 14.5px;
+    color: var(--ink-soft);
+    margin: 0 0 30px;
+    max-width: 62ch;
+  }
+
+  h3 {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 16.5px;
+    letter-spacing: -.005em;
+    margin: 36px 0 10px;
+  }
+
+  p { margin: 0 0 16px; }
+  .col > p:last-child { margin-bottom: 0; }
+
+  ul.plain { margin: 0 0 18px; padding-left: 20px; }
+  ul.plain li { margin-bottom: 7px; }
+
+  /* ── chips ─────────────────────────────────────────────────────── */
+
+  .chip {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    padding: 3px 7px;
+    border-radius: 3px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+    vertical-align: 2px;
+  }
+
+  .chip.done  { background: var(--pass-soft);     color: var(--pass);     border-color: color-mix(in srgb, var(--pass) 26%, transparent); }
+  .chip.call  { background: var(--warn-soft);     color: var(--warn);     border-color: color-mix(in srgb, var(--warn) 30%, transparent); }
+  .chip.block { background: var(--critical-soft); color: var(--critical); border-color: color-mix(in srgb, var(--critical) 28%, transparent); }
+
+  /* ── breakout blocks ───────────────────────────────────────────── */
+
+  .wide { max-width: 940px; }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 5px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .panel + .panel { margin-top: 14px; }
+
+  .panel-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--rule);
+    background: var(--sunk);
+  }
+
+  .panel-title { font-weight: 600; font-size: 15px; margin: 0; }
+  .panel-body { padding: 20px; }
+  .panel-body > :last-child { margin-bottom: 0; }
+  .panel-body p { font-size: 14.5px; }
+
+  /* ── decision cards ────────────────────────────────────────────── */
+
+  .decision { margin-bottom: 16px; }
+
+  .decision-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 15px 20px;
+    border-bottom: 1px solid var(--rule);
+    background: var(--sunk);
+  }
+
+  .decision-name { font-weight: 600; font-size: 15.5px; margin: 0; letter-spacing: -.005em; }
+
+  .decision.hot { border-color: var(--rule-strong); }
+  .decision.hot .decision-head { background: var(--warn-soft); border-bottom-color: color-mix(in srgb, var(--warn) 25%, var(--rule)); }
+
+  dl.dec { margin: 0; display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 12px 18px; }
+  dl.dec dt {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    padding-top: 4px;
+  }
+  dl.dec dd { margin: 0; font-size: 14.5px; line-height: 1.55; }
+  dl.dec dd.act { color: var(--ink-soft); border-left: 2px solid var(--accent); padding-left: 12px; }
+
+  /* ── tables ────────────────────────────────────────────────────── */
+
+  .scroll { overflow-x: auto; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+
+  th {
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    padding: 11px 16px;
+    background: var(--sunk);
+    border-bottom: 1px solid var(--rule);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+
+  tbody tr:last-child td { border-bottom: none; }
+  td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.path { font-family: var(--mono); font-size: 12.5px; white-space: nowrap; }
+
+  /* ── inventory grid ────────────────────────────────────────────── */
+
+  .inv {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(178px, 1fr));
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+
+  .inv-cell { background: var(--surface); padding: 14px 16px; }
+  .inv-count {
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+    color: var(--accent);
+  }
+  .inv-name { font-family: var(--mono); font-size: 12.5px; font-weight: 500; margin-top: 3px; }
+  .inv-desc { font-size: 12.5px; color: var(--ink-soft); line-height: 1.42; margin-top: 5px; }
+
+  /* ── code ──────────────────────────────────────────────────────── */
+
+  pre {
+    margin: 0;
+    padding: 16px 20px;
+    background: var(--sunk);
+    border: 1px solid var(--rule);
+    border-radius: 5px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.68;
+    tab-size: 2;
+  }
+
+  pre .cmt { color: var(--ink-faint); }
+  pre .dir { color: var(--accent); }
+
+  /* ── steps ─────────────────────────────────────────────────────── */
+
+  ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: step; }
+
+  ol.steps > li {
+    counter-increment: step;
+    position: relative;
+    padding: 0 0 26px 46px;
+    border-left: 1px solid var(--rule);
+    margin-left: 13px;
+  }
+
+  ol.steps > li:last-child { border-left-color: transparent; padding-bottom: 0; }
+
+  ol.steps > li::before {
+    content: counter(step);
+    position: absolute;
+    left: -14px;
+    top: 0;
+    width: 27px;
+    height: 27px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 1px solid var(--rule-strong);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+
+  .step-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+  .step-title { font-weight: 600; font-size: 16px; letter-spacing: -.005em; }
+  ol.steps p { font-size: 14.5px; margin-bottom: 12px; }
+  ol.steps > li > :last-child { margin-bottom: 0; }
+
+  /* ── callout ───────────────────────────────────────────────────── */
+
+  .callout {
+    border-left: 3px solid var(--accent);
+    background: var(--accent-soft);
+    padding: 16px 20px;
+    border-radius: 0 4px 4px 0;
+    margin: 0 0 20px;
+  }
+
+  .callout p { margin: 0; font-size: 14.5px; color: var(--ink); }
+  .callout p + p { margin-top: 10px; }
+  .callout.caution { border-left-color: var(--critical); background: var(--critical-soft); }
+
+  .callout-label {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 6px;
+    color: var(--accent-ink);
+  }
+  .callout.caution .callout-label { color: var(--critical); }
+
+  footer {
+    max-width: 940px;
+    margin-top: 20px;
+    padding-top: 24px;
+    border-top: 1px solid var(--rule);
+    font-size: 13px;
+    color: var(--ink-faint);
+  }
+
+  @media (max-width: 940px) {
+    .shell { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0 22px 80px; }
+    .rail { padding-top: 40px; }
+    .rail-inner { position: static; }
+    .toc { display: none; }
+    main { padding-top: 32px; }
+    dl.dec { grid-template-columns: minmax(0, 1fr); gap: 4px 0; }
+    dl.dec dt { padding-top: 10px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+
+<div class="shell">
+
+  <div class="rail">
+    <div class="rail-inner">
+      <nav>
+        <p class="rail-label">Contents</p>
+        <div class="toc">
+          <a href="#start">Where this started</a>
+          <a href="#scope">What needed building</a>
+          <a href="#built">What was built</a>
+          <a href="#decisions">Decisions to review</a>
+          <a href="#todo">What you need to do</a>
+          <a href="#placeholders">Still placeholder</a>
+          <a href="#record">Verification record</a>
+        </div>
+      </nav>
+
+      <div>
+        <p class="rail-label">Status key</p>
+        <div class="legend">
+          <div class="legend-row"><span class="chip done">Done</span><span>Built and verified running</span></div>
+          <div class="legend-row"><span class="chip call">Your call</span><span>I chose; you may disagree</span></div>
+          <div class="legend-row"><span class="chip block">Blocked</span><span>Needs data only you have</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main>
+
+    <header class="masthead">
+      <p class="eyebrow">Build handover · 26 August 2026</p>
+      <h1>Lab Anomaly Handover</h1>
+      <p class="standfirst">
+        A readme described a two-tier lab anomaly detection system in unusual detail. None of the
+        code existed. This is what got built from it, what I had to decide on your behalf, and
+        what is now waiting on you.
+      </p>
+
+      <div class="meta">
+        <div class="meta-item"><span class="meta-key">Backend</span><span class="meta-val">69 files</span></div>
+        <div class="meta-item"><span class="meta-key">Tests</span><span class="meta-val">114 passing</span></div>
+        <div class="meta-item"><span class="meta-key">Frontend</span><span class="meta-val">7 pages</span></div>
+        <div class="meta-item"><span class="meta-key">Open decisions</span><span class="meta-val">6</span></div>
+        <div class="meta-item"><span class="meta-key">Blocked on you</span><span class="meta-val">2</span></div>
+      </div>
+    </header>
+
+    <!-- ─────────────────────────────────────────────────────────── -->
+    <section id="start">
+      <div class="col">
+        <h2>Where this started</h2>
+        <p class="section-note">
+          You asked what was in the file, then how far I could build from it. This is what the
+          ground actually looked like.
+        </p>
+
+        <p>
+          <code>~/workspace/anomoly detection/</code> contained exactly one file: an 11 KB
+          <code>readme.md</code>. No <code>pom.xml</code>, no <code>src/</code>, no
+          <code>data/</code>. The sibling Angular project the readme referenced
+          (<code>../lab-anomaly-ui</code>) did not exist either, and a search of your home
+          directory found nothing named <code>lab-anomaly</code> or <code>labanomaly</code>
+          anywhere.
+        </p>
+        <p>
+          The nearest relative was <code>qc-troubleshooter</code> — a Gemini-backed QC tool under
+          <code>com.lab.qc</code>. Related domain, unrelated codebase. So the readme was a spec
+          orphaned from code that had never been written, not documentation for code that had gone
+          missing.
+        </p>
+
+        <h3>The environment did not match its own documentation</h3>
+        <p>
+          Worth knowing separately, because the readme asserted things about this machine that were
+          no longer true:
+        </p>
+      </div>
+
+      <div class="wide scroll">
+        <div class="panel">
+          <table>
+            <thead>
+              <tr><th>The readme claimed</th><th>Actually true</th><th>What I did</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Bare <code>java</code> is JDK 12</td>
+                <td>Temurin <strong>26</strong> is the only JDK installed</td>
+                <td>Target Java 17 via <code>maven.compiler.release</code>; runs fine on 26</td>
+              </tr>
+              <tr>
+                <td>Homebrew <code>openjdk</code> 17 present, wrapper pins <code>JAVA_HOME</code></td>
+                <td>No Homebrew JDK; <code>JAVA_HOME</code> unset</td>
+                <td>Removed the instruction — nothing needs it</td>
+              </tr>
+              <tr>
+                <td>Maven 3.8+, commands run as <code>mvn</code></td>
+                <td>No <code>mvn</code> on <code>PATH</code> at all</td>
+                <td>Vendored <code>mvnw</code>; rewrote every command as <code>./mvnw</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="col">
+        <p style="margin-top:20px">
+          Maven 3.9.16 was already cached in <code>~/.m2/wrapper/dists</code>, and Apache POI 5.3.0,
+          Spring Boot 4.0.6 and JUnit 6.0.3 were all in the local repository — so the toolchain was
+          never the constraint. I corrected these three claims in the readme rather than leaving
+          them to mislead the next person.
+        </p>
+      </div>
+    </section>
+
+    <!-- ─────────────────────────────────────────────────────────── -->
+    <section id="scope">
+      <div class="col">
+        <h2>What needed building</h2>
+        <p class="section-note">
+          The readme was unusually precise in places and silent in others. Sorting it into those
+          two piles was the first real task, because the silences were where the risk was.
+        </p>
+
+        <h3>Fully determined by the spec</h3>
+        <p>
+          Roughly two thirds of the system was pinned down well enough to build without guessing:
+          the package tree and <code>data/</code> layout were listed literally; the ledger's
+          append-only rule and its temp-file-plus-atomic-rename compaction were described
+          precisely; the batch CSV column list was given in full, along with the Excel sheet
+          discrimination; both CLI subcommands had exact argument shapes; every API endpoint path
+          was named, along with the CORS policy; and the demo batch's six seeded failure modes were
+          described per sample ID, precisely enough to author the fixture to match.
+        </p>
+        <p>
+          Two behaviours were called out as settled policy rather than gaps, and I implemented them
+          as stated: missing date of birth skips the stratified range check and flags it, with no
+          fallback to an unstratified range; and the five <code>data/reference/*.csv</code> tables
+          are genuinely mutable, a deliberate exception to append-only.
+        </p>
+
+        <h3>Left open</h3>
+        <p>
+          Six things the readme described the <em>effect</em> of without specifying the
+          <em>mechanism</em>. These became my decisions, and they are the part of this document
+          most worth your attention — <a href="#decisions">they have their own section below</a>.
+        </p>
+
+        <h3>Not producible at all</h3>
+        <p>
+          Clinically valid baselines. The readme is emphatic about this and it is correct: the
+          tuning harness can be built and made to run correctly, but the numbers it produces are
+          only as good as the characterization data behind them. That is a data problem, and the
+          data is yours to supply.
+        </p>
+      </div>
+    </section>
+
+    <!-- ─────────────────────────────────────────────────────────── -->
+    <section id="built">
+      <div class="col">
+        <h2>What was built</h2>
+        <p class="section-note">
+          Everything in the readme, plus the test suite it implied by documenting
+          <code>./mvnw test</code> as an entry point.
+        </p>
+      </div>
+
+      <div class="wide">
+        <h3 style="margin-top:0">Backend — 69 source files</h3>
+        <div class="inv">
+          <div class="inv-cell">
+            <div class="inv-count">20</div>
+            <div class="inv-name">model/</div>
+            <div class="inv-desc">Domain records and enums. Nullable DOB is modelled explicitly — it is an expected input condition, not an error.</div>
+          </div>
+          <div class="inv-cell">
+            <div class="inv-count">9</div>
+            <div class="inv-name">ledger/</div>
+            <div class="inv-desc">Generic <code>Ledger&lt;T&gt;</code>, six row codecs, and a dependency-free CSV parser. The ledger format is part of the contract, so it is worth owning.</div>
+          </div>
+          <div class="inv-cell">
+            <div class="inv-count">8</div>
+            <div class="inv-name">config/</div>
+            <div class="inv-desc">Five stores, <code>EditableCsvTable</code>, and <code>DataContext</code> — the shared handle both entry points use.</div>
+          </div>
+          <div class="inv-cell">
+            <div class="inv-count">8</div>
+            <div class="inv-name">rules/</div>
+            <div class="inv-desc">The gate, Tier 1, Westgard, trend preprocessing and evaluation, plus the sink that forces every check to leave an audit row.</div>
+          </div>
+          <div class="inv-cell">
+            <div class="inv-count">4</div>
+            <div class="inv-name">tuning/</div>
+            <div class="inv-desc">Bootstrap ARL simulator, the tuning service, and both CLIs.</div>
+          </div>
+          <div class="inv-cell">
+            <div class="inv-count">3</div>
+            <div class="inv-name">io/</div>
+            <div class="inv-desc">Header-driven CSV and Excel reader, and the three-sheet xlsx report generator.</div>
+          </div>
+          <div class="inv-cell">
+            <div class="inv-count">14</div>
+            <div class="inv-name">api/</div>
+            <div class="inv-desc">Spring Boot app, CORS, error handling, and nine controllers — five of which share one CRUD base class.</div>
+          </div>
+          <div class="inv-cell">
+            <div class="inv-count">3</div>
+            <div class="inv-name">pipeline/ + Main</div>
+            <div class="inv-desc">The sequential orchestrator and the CLI.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <h3>Three design choices worth flagging</h3>
+        <p>
+          <strong>One <code>DataContext</code>, shared.</strong> Each ledger's lock lives on its own
+          object, so two contexts over the same directory would be two sets of locks over one set of
+          files. The CLI and the API build one and share it — which is also what makes them provably
+          the same pipeline rather than two implementations that agree by luck.
+        </p>
+        <p>
+          <strong>Every check writes an audit row, including skips.</strong> A skipped check records
+          its reason. This is what makes “why did this batch flag nothing?” answerable from the
+          ledger instead of by re-running the pipeline, and it is why the UI gives skips equal
+          billing with flags.
+        </p>
+        <p>
+          <strong>Ledger writes happen once, at the end.</strong> A batch that throws part-way leaves
+          no half-written flag set. The trend pool is the one exception — it must be written before
+          the trend evaluation that reads it, or the newest data could never participate in its own
+          verdict.
+        </p>
+      </div>
+
+      <div class="wide">
+        <h3>Frontend — Angular 22</h3>
+        <div class="panel">
+          <div class="panel-body">
+            <p>
+              Signals throughout, standalone components, 82 kB gzipped. Seven routes: Process Batch,
+              Tune Baseline, and the five rules pages.
+            </p>
+            <p>
+              The five rules pages are <strong>one component</strong>. They differ only in their
+              columns, so the columns are data in <code>core/config-resources.ts</code> and the
+              editing behaviour exists once — mirroring the backend, where those same five resources
+              share a single <code>ConfigCrudController</code>. Adding a sixth config table is a
+              descriptor and a three-line controller subclass, not a new page.
+            </p>
+            <p style="margin-bottom:0">
+              The baseline history table is read-only by design. A control limit nobody validated
+              against an ARL estimate is a number with no meaning, so baselines can only arrive
+              through the tuning harness.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="wide" style="margin-top:26px">
+        <h3>Tests — 114, all passing</h3>
+        <div class="scroll">
+          <div class="panel">
+            <table>
+              <thead>
+                <tr><th>Suite</th><th style="text-align:right">Tests</th><th>What it pins down</th></tr>
+              </thead>
+              <tbody>
+                <tr><td class="path">DemoBatchTest</td><td class="num" style="text-align:right">13</td><td>The shipped demo batch against the shipped config — every documented failure mode</td></tr>
+                <tr><td class="path">WestgardEvaluatorTest</td><td class="num" style="text-align:right">13</td><td>All six multirules, both firing and correctly staying quiet</td></tr>
+                <tr><td class="path">BatchFileReaderTest</td><td class="num" style="text-align:right">11</td><td>CSV and Excel, header reordering, blank DOB, age at collection time</td></tr>
+                <tr><td class="path">ArlSimulatorTest</td><td class="num" style="text-align:right">10</td><td>ARL monotonicity in Z, false-alarm rate against theory, determinism</td></tr>
+                <tr><td class="path">TrendPreprocessorTest</td><td class="num" style="text-align:right">9</td><td>Both transforms, truncation as exclusion, every exclusion path</td></tr>
+                <tr><td class="path">LedgerTest</td><td class="num" style="text-align:right">8</td><td>Compaction, header preservation, no temp files, 400 concurrent appends</td></tr>
+                <tr><td class="path">SampleRuleEngineTest</td><td class="num" style="text-align:right">8</td><td>Tier 1 including the missing-DOB policy and hard-exclusion skip</td></tr>
+                <tr><td class="path">PatientTrendEvaluatorTest</td><td class="num" style="text-align:right">8</td><td>Volume abstention, baseline supersession, window ageing</td></tr>
+                <tr><td class="path">CsvTest / EditableCsvTableTest / StoreLookupTest</td><td class="num" style="text-align:right">21</td><td>Parsing edge cases, CRUD in place, config lookup specificity</td></tr>
+                <tr><td class="path">BaselineTuningServiceTest / InstrumentFlagEvaluatorTest</td><td class="num" style="text-align:right">13</td><td>End-to-end tuning, thin-pool refusal, all four gate actions</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="callout" style="margin-top:24px">
+          <span class="callout-label">Why DemoBatchTest matters</span>
+          <p>
+            It runs the <em>shipped</em> demo batch against the <em>shipped</em> reference config and
+            asserts each of the six failure modes the readme promises. If someone edits either, the
+            test fails rather than the readme quietly becoming wrong.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────────────────────────────────────────────────────── -->
+    <section id="decisions">
+      <div class="col">
+        <h2>Decisions to review</h2>
+        <p class="section-note">
+          Six things the readme did not specify. All are defensible; none is the only possible
+          reading. They are now recorded in the readme under “Decisions this document left open”,
+          but you should look at the first two properly.
+        </p>
+      </div>
+
+      <div class="wide">
+
+        <div class="panel decision hot">
+          <div class="decision-head">
+            <p class="decision-name">What “repeat / dilution ranges” actually check</p>
+            <span class="chip call">Your call</span>
+          </div>
+          <div class="panel-body">
+            <dl class="dec">
+              <dt>Spec said</dt>
+              <dd>“Deterministic checks against configured repeat/dilution ranges.” Nothing further.</dd>
+              <dt>I chose</dt>
+              <dd>The literal reading. The repeat range applies to results with <code>repeat_count &gt; 1</code>; the dilution range to results with <code>dilution_factor &gt; 1</code>. A sample that is neither records a SKIP saying so.</dd>
+              <dt>Why</dt>
+              <dd>It is what the words say, and it makes the demo batch's <code>G003</code> and <code>G004</code> behave exactly as documented.</dd>
+              <dt>The catch</dt>
+              <dd>A plain, unrepeated, undiluted result gets <strong>no Tier 1 range check at all</strong>. On the demo batch that is six of ten samples.</dd>
+              <dt>If you disagree</dt>
+              <dd class="act">If you meant a general reportable-range check on every sample, that is a third range pair on <code>ReferenceRange</code> and roughly ten lines in <code>SampleRuleEngine</code>. Say the word.</dd>
+            </dl>
+          </div>
+        </div>
+
+        <div class="panel decision hot">
+          <div class="decision-head">
+            <p class="decision-name">How demographic normalization works</p>
+            <span class="chip call">Your call</span>
+          </div>
+          <div class="panel-body">
+            <dl class="dec">
+              <dt>Spec said</dt>
+              <dd>“Normalized against demographic strata”, and that bias applies additively in log-ratio space for LOG tests.</dd>
+              <dt>I chose</dt>
+              <dd>Divide each value by its stratum's median, then take the natural log for LOG tests — the average-of-normals family. Truncation <strong>excludes</strong> values outside its limits rather than clamping them.</dd>
+              <dt>Why</dt>
+              <dd>The log-ratio detail in the spec only makes sense if the pool is a ratio to something; the stratum median is the natural denominator. Exclusion over clamping because clamping still lets a pathological result's weight into the pool.</dd>
+              <dt>If you disagree</dt>
+              <dd class="act">This is the single biggest invented decision in the system and it lives in one class, <code>TrendPreprocessor</code>. A z-score against stratum SD instead of a ratio to median would be the obvious alternative.</dd>
+            </dl>
+          </div>
+        </div>
+
+        <div class="panel decision">
+          <div class="decision-head">
+            <p class="decision-name">The five config table schemas</p>
+            <span class="chip call">Your call</span>
+          </div>
+          <div class="panel-body">
+            <dl class="dec">
+              <dt>Spec said</dt>
+              <dd>The five tables by name. Columns for none of them, beyond four field names that leaked through the prose.</dd>
+              <dt>I chose</dt>
+              <dd>A split following the two tiers: <code>reference_ranges</code> carries Tier 1 accept/reject bounds, <code>stratum_references</code> carries the Tier 2 normalization median. Age bands are inclusive-low, exclusive-high, and resolve most-specific-first — a sex-specific row beats <code>ANY</code>, and among equals the narrower band wins.</dd>
+              <dt>If you disagree</dt>
+              <dd class="act">Columns are easy to add — the codec, the record, and the UI descriptor. The tier split is the structural part worth agreeing on.</dd>
+            </dl>
+          </div>
+        </div>
+
+        <div class="panel decision">
+          <div class="decision-head">
+            <p class="decision-name">Which Westgard rules</p>
+            <span class="chip call">Your call</span>
+          </div>
+          <div class="panel-body">
+            <dl class="dec">
+              <dt>Spec said</dt>
+              <dd>“Westgard multirule”, naming only 1-3s.</dd>
+              <dt>I chose</dt>
+              <dd>The classic set: 1-2s (warning only), 1-3s, 2-2s, R-4s, 4-1s, 10x. Multi-point rules read the trailing ledger so drift spanning several batches is caught; R-4s is evaluated within a single run only.</dd>
+              <dt>Why</dt>
+              <dd>A 4s spread accumulated over days is drift, which the other rules already detect. R-4s exists for random error inside one run.</dd>
+              <dt>If you disagree</dt>
+              <dd class="act">Rules are independent methods on <code>WestgardEvaluator</code>. Dropping 1-2s to a non-flagging warning, or adding 2-of-3-2s, is local.</dd>
+            </dl>
+          </div>
+        </div>
+
+        <div class="panel decision">
+          <div class="decision-head">
+            <p class="decision-name">What the trend evaluator compares</p>
+            <span class="chip call">Your call</span>
+          </div>
+          <div class="panel-body">
+            <dl class="dec">
+              <dt>I chose</dt>
+              <dd>Trailing window mean against the baseline centre, with the limit expressed in standard errors so window size and limit stay consistent with each other. Window size comes from <code>trend_config</code>; the limit from the tuned baseline.</dd>
+              <dt>Given</dt>
+              <dd>The minimum volumes were specified — 60 for glucose, 80 for ferritin — and below them the evaluator abstains rather than rendering a verdict from a thin window.</dd>
+            </dl>
+          </div>
+        </div>
+
+        <div class="panel decision">
+          <div class="decision-head">
+            <p class="decision-name">How the control limit Z is chosen</p>
+            <span class="chip call">Your call</span>
+          </div>
+          <div class="panel-body">
+            <dl class="dec">
+              <dt>I chose</dt>
+              <dd>Bisection for the <em>smallest</em> Z reaching a target ARL0 of 500.</dd>
+              <dt>Why smallest</dt>
+              <dd>Anything wider costs detection power — a longer ARL1 — without buying further protection from nuisance alarms.</dd>
+              <dt>If you disagree</dt>
+              <dd class="act">The target ARL0 is one constant, <code>BaselineTuningService.DEFAULT_TARGET_ARL0</code>. It is currently not exposed through config or the API.</dd>
+            </dl>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ─────────────────────────────────────────────────────────── -->
+    <section id="todo">
+      <div class="col">
+        <h2>What you need to do</h2>
+        <p class="section-note">
+          In order. The first is two minutes; the third and fourth are the ones that stand between
+          this and something a lab could actually use.
+        </p>
+      </div>
+
+      <div class="wide">
+        <ol class="steps">
+
+          <li>
+            <div class="step-head"><span class="step-title">Start it and look at it</span><span class="chip done">Ready now</span></div>
+            <p>Two terminals. Everything is already installed and the data directory is in a clean first-run state.</p>
+            <pre><span class="cmt"># terminal 1 — API on :8080</span>
+<span class="dir">cd</span> "~/workspace/anomoly detection" &amp;&amp; ./mvnw spring-boot:run
+
+<span class="cmt"># terminal 2 — UI on :4200</span>
+<span class="dir">cd</span> ~/workspace/lab-anomaly-ui &amp;&amp; npm start</pre>
+            <p style="margin-top:12px">Or drive it from the CLI without the UI:</p>
+            <pre>./mvnw exec:java -Dexec.args="process data/input/BATCH-DEMO-001.csv BATCH-DEMO-001"</pre>
+          </li>
+
+          <li>
+            <div class="step-head"><span class="step-title">Review the first two decisions</span><span class="chip call">Your call</span></div>
+            <p>
+              The repeat/dilution reading and the normalization math. Both are cheap to change now
+              and expensive once real baselines are tuned against them — a tuned control limit
+              describes whatever quantity the preprocessor produces, so changing the preprocessor
+              invalidates every baseline downstream of it.
+            </p>
+          </li>
+
+          <li>
+            <div class="step-head"><span class="step-title">Replace the seeded reference config</span><span class="chip block">Blocked on you</span></div>
+            <p>
+              The five tables in <code>data/reference/</code> are populated with GLUCOSE and FERRITIN
+              values <strong>I invented</strong> so the demo would run end to end. They are plausible,
+              not lab-derived. Every one of them needs replacing with your own:
+            </p>
+            <div class="scroll">
+              <div class="panel">
+                <table>
+                  <thead><tr><th>File</th><th>What it decides</th><th>If it is wrong</th></tr></thead>
+                  <tbody>
+                    <tr><td class="path">reference_ranges.csv</td><td>Tier 1 accept/reject bounds per stratum</td><td>False flags, or missed violations</td></tr>
+                    <tr><td class="path">stratum_references.csv</td><td>The median every patient value is normalized against</td><td>Case-mix leaks into the trend as fake drift</td></tr>
+                    <tr><td class="path">qc_targets.csv</td><td>Assigned mean/SD per QC level</td><td>Every Westgard z-score is wrong</td></tr>
+                    <tr><td class="path">instrument_flag_policies.csv</td><td>Which flag codes your analyser emits, and what each means</td><td>Unusable samples pass the gate, or good ones are discarded</td></tr>
+                    <tr><td class="path">trend_config.csv</td><td>Transform, truncation limits, window and minimum volume</td><td>The trend abstains forever, or pools pathological results</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <p style="margin-top:14px">
+              The flag policies one is worth special attention: I guessed at codes
+              (<code>C</code>, <code>Q</code>, <code>H</code>, <code>I</code>, <code>L</code>,
+              <code>R</code>, <code>D</code>). Your analyser emits whatever it emits. An unrecognised
+              code is audited and otherwise ignored, so a mismatch fails quiet rather than loud —
+              check the audit trail for “unrecognised instrument flag” after your first real batch.
+            </p>
+            <p>Edit them in the UI's rules pages, or directly as CSV. Both write the same files.</p>
+          </li>
+
+          <li>
+            <div class="step-head"><span class="step-title">Tune baselines against real data</span><span class="chip block">Blocked on you</span></div>
+            <p>
+              <code>data/baselines/*.csv</code> currently holds one placeholder row each. The tuning
+              harness runs correctly — I verified it end to end — but it has only ever been fed
+              synthetic data generated from the very stratum references it then measures against,
+              which makes the result circular and clinically meaningless by construction.
+            </p>
+            <p>Export a real reference period in the ordinary batch format, then:</p>
+            <pre>./mvnw exec:java \
+  -Dexec.mainClass="com.digiantaksh.labanomaly.tuning.BaselineTuner" \
+  -Dexec.args="&lt;your-export&gt;.csv GLUCOSE INSTR1 LOT4521 0.08"</pre>
+            <p style="margin-top:12px">
+              The last argument is the clinically meaningful bias to validate detection against.
+              Skip <code>SyntheticCharacterizationGenerator</code> entirely once you have real data.
+            </p>
+            <div class="callout caution" style="margin-top:16px">
+              <span class="callout-label">One caveat on the reference period</span>
+              <p>
+                The bootstrap assumes the characterization pool is itself in control. Feeding it a
+                period that contains real drift produces an optimistic sigma and a control limit
+                that is too wide — it will look fine and detect nothing.
+              </p>
+            </div>
+          </li>
+
+          <li>
+            <div class="step-head"><span class="step-title">Decide a retention policy</span><span class="chip call">Your call</span></div>
+            <p>
+              Compaction exists and works but is deliberately not wired into <code>process</code> —
+              how much history you are required to keep is a judgment call, not something to apply
+              silently on every batch. Once ledgers are large enough to matter, schedule:
+            </p>
+            <pre>./mvnw exec:java -Dexec.mainClass="com.digiantaksh.labanomaly.Main" \
+  -Dexec.args="compact data 5000"</pre>
+          </li>
+
+          <li>
+            <div class="step-head"><span class="step-title">Put it under version control</span><span class="chip call">Your call</span></div>
+            <p>
+              Neither directory is a git repository. Given that the config tables are now
+              hand-editable through a web UI, having a history of who changed a reference range and
+              when seems worth more than usual here.
+            </p>
+          </li>
+
+        </ol>
+      </div>
+    </section>
+
+    <!-- ─────────────────────────────────────────────────────────── -->
+    <section id="placeholders">
+      <div class="col">
+        <h2>Still placeholder</h2>
+        <p class="section-note">
+          Four gaps the readme already documented, all still open. I implemented around them rather
+          than pretending they were closed.
+        </p>
+
+        <h3>PERCENTILE truncation is treated as ABSOLUTE</h3>
+        <p>
+          Setting <code>truncation_type = PERCENTILE</code> changes nothing today. Resolve
+          percentile cutoffs to absolute values offline during characterization and store those.
+        </p>
+
+        <h3><code>ewma_lambda</code> is carried but never consumed</h3>
+        <p>
+          Not an oversight, and it is why: the ARL simulator draws each evaluation window
+          independently, which matches how the runtime pipeline evaluates but destroys exactly the
+          correlation between successive statistics that an EWMA's run length depends on. Tuning
+          lambda properly needs a sequential simulation the harness does not do. Applying it with an
+          untuned constant would produce a control limit that means nothing, so the evaluator
+          deliberately ignores it.
+        </p>
+
+        <h3>Single-writer assumption</h3>
+        <p>
+          The ledger lock is JVM-local. It makes concurrent access safe within one process — which
+          the CLI and the API each are — and I have a test running 400 concurrent appends to prove
+          it. It does <strong>not</strong> guard two processes writing the same ledger. Running the
+          CLI and the API against the same <code>data/</code> simultaneously is currently unsafe;
+          closing that needs <code>FileChannel</code> locking.
+        </p>
+
+        <h3>Baseline values</h3>
+        <p>
+          Covered above. Mechanically produced, clinically meaningless until fed real data.
+        </p>
+      </div>
+    </section>
+
+    <!-- ─────────────────────────────────────────────────────────── -->
+    <section id="record">
+      <div class="col">
+        <h2>Verification record</h2>
+        <p class="section-note">
+          What I actually ran and observed, rather than what compiled.
+        </p>
+      </div>
+
+      <div class="wide scroll">
+        <div class="panel">
+          <table>
+            <thead><tr><th>Check</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><strong>Demo batch, CLI</strong></td>
+                <td>10 samples, 2 QC, 6 pooled to trend, 43 checks (17 pass / 19 skip / 7 fail), 7 flags — all six seeded failure modes reproduced</td>
+              </tr>
+              <tr>
+                <td><strong>Trend abstention</strong></td>
+                <td>Glucose “4 of 60 required”, ferritin “2 of 80 required” — exactly as the readme predicts for a batch this size</td>
+              </tr>
+              <tr>
+                <td><strong>Tuning, glucose</strong></td>
+                <td class="num">Z = 3.8074 · ARL0 500 · ARL1 12.4 @ 8% · 2,923 pooled, 77 excluded</td>
+              </tr>
+              <tr>
+                <td><strong>Tuning, ferritin</strong></td>
+                <td class="num">Z = 3.0892 · ARL0 500 · ARL1 6.4 @ 15%</td>
+              </tr>
+              <tr>
+                <td><strong>Config CRUD over HTTP</strong></td>
+                <td>POST assigns an id, PUT replaces in place, DELETE returns 204, unknown id returns a 404 naming the resource</td>
+              </tr>
+              <tr>
+                <td><strong>Report download</strong></td>
+                <td>8,596-byte xlsx served with the correct content type</td>
+              </tr>
+              <tr>
+                <td><strong>UI, driven in Chrome</strong></td>
+                <td>Uploaded the demo batch, ran a tuning, created and deleted a QC target — no console errors</td>
+              </tr>
+              <tr>
+                <td><strong>CLI / API equivalence</strong></td>
+                <td>UI tuning returned Z 3.807, centre 1.015782, n = 2,923 — identical to the CLI, confirming one code path rather than two that agree</td>
+              </tr>
+              <tr>
+                <td><strong>Compaction</strong></td>
+                <td>150 rows dropped across five ledger types; headers preserved, no temp files left behind</td>
+              </tr>
+              <tr>
+                <td><strong>Clean build</strong></td>
+                <td><code>./mvnw clean test</code> — 114 tests, 0 failures</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="callout" style="margin-top:24px">
+          <span class="callout-label">One observation worth keeping</span>
+          <p>
+            Processing the demo batch a second time raises <em>eight</em> flags, not seven — 2-2s
+            fires because level-1 QC history now holds two consecutive low points. That is the
+            append-only ledger working correctly, not a bug, and it is a good illustration of why
+            the multi-point rules read the ledger rather than just the batch.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Built 26 August 2026 from <code>readme.md</code> alone. Backend at
+      <code>~/workspace/anomoly detection</code>, frontend at
+      <code>~/workspace/lab-anomaly-ui</code>. Both readmes have been updated to match what now
+      exists — including the three environment claims that were no longer true.
+    </footer>
+
+  </main>
+</div>

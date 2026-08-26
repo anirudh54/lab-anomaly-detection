@@ -1,0 +1,216 @@
+<div class="page">
+  <header class="page-head">
+    <h1>Tune Baseline</h1>
+    <p class="muted">
+      Runs characterization data through the same normalization the runtime pipeline uses, then
+      bootstraps ARL0 and ARL1 to pick a control limit. The result is appended as a new baseline
+      version — it never edits the one it supersedes, so the full history stays auditable.
+    </p>
+  </header>
+
+  <div class="card">
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="field span-2">
+          <label for="char-file">Characterization file</label>
+          <input id="char-file" type="file" accept=".csv,.xlsx,.xls" (change)="onFile($event)" />
+          <p class="faint small hint">
+            A reference-period export in the ordinary batch format. Ideally real historical data;
+            the synthetic generator stands in only until you have some.
+          </p>
+        </div>
+        <div class="field">
+          <label for="test-code">Test</label>
+          <input
+            id="test-code"
+            type="text"
+            placeholder="GLUCOSE"
+            [value]="testCode()"
+            (input)="testCode.set($any($event.target).value)"
+          />
+        </div>
+        <div class="field">
+          <label for="instrument">Instrument</label>
+          <input
+            id="instrument"
+            type="text"
+            placeholder="INSTR1"
+            [value]="instrumentId()"
+            (input)="instrumentId.set($any($event.target).value)"
+          />
+        </div>
+        <div class="field">
+          <label for="lot">Reagent lot</label>
+          <input
+            id="lot"
+            type="text"
+            placeholder="LOT4521"
+            [value]="reagentLot()"
+            (input)="reagentLot.set($any($event.target).value)"
+          />
+        </div>
+        <div class="field">
+          <label for="bias">Bias to detect (%)</label>
+          <input
+            id="bias"
+            type="number"
+            step="0.5"
+            min="0.5"
+            [value]="detectBiasPercent()"
+            (input)="detectBiasPercent.set(+$any($event.target).value)"
+          />
+          <p class="faint small hint">
+            The clinically meaningful shift ARL1 is estimated against.
+          </p>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="primary" (click)="run()" [disabled]="!canRun()">
+          {{ running() ? 'Tuning…' : 'Run tuning' }}
+        </button>
+        @if (running()) {
+          <span class="muted small">Bootstrapping run lengths — this takes a few seconds.</span>
+        }
+      </div>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="notice error">{{ error() }}</div>
+  }
+
+  @if (result(); as r) {
+    <div class="card">
+      <div class="card-head">
+        <h2>{{ r.baseline.testCode }} · {{ r.baseline.instrumentId }} · {{ r.baseline.reagentLot || 'any lot' }}</h2>
+        <p class="faint small mono">{{ r.baseline.baselineId }} — appended to {{ r.ledgerPath }}</p>
+      </div>
+
+      <div class="card-body">
+        <div class="stats">
+          <div class="stat headline">
+            <span class="stat-value">{{ round(r.baseline.controlLimitZ, 3) }}</span>
+            <span class="stat-label">control limit (Z)</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value">{{ r.baseline.arl0.toFixed(0) }}</span>
+            <span class="stat-label">ARL0 — batches between false alarms</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value">{{ r.baseline.arl1.toFixed(1) }}</span>
+            <span class="stat-label">
+              ARL1 — batches to detect {{ percent(r.baseline.detectBias) }}
+            </span>
+          </div>
+          <div class="stat">
+            <span class="stat-value">{{ r.pooledValues }}</span>
+            <span class="stat-label">values pooled</span>
+          </div>
+        </div>
+
+        <dl class="detail-grid">
+          <div><dt>Centre</dt><dd class="mono">{{ round(r.baseline.center, 6) }}</dd></div>
+          <div><dt>Sigma</dt><dd class="mono">{{ round(r.baseline.sigma, 6) }}</dd></div>
+          <div><dt>Window size</dt><dd class="mono">{{ r.baseline.windowSize }}</dd></div>
+          <div><dt>Target ARL0</dt><dd class="mono">{{ r.targetArl0.toFixed(0) }}</dd></div>
+          <div><dt>Rows read</dt><dd class="mono">{{ r.rowsRead }}</dd></div>
+          <div><dt>Excluded</dt><dd class="mono">{{ r.excludedValues }}</dd></div>
+          <div><dt>Effective from</dt><dd class="mono small">{{ r.baseline.effectiveFrom }}</dd></div>
+          <div><dt>Source</dt><dd class="small">{{ r.baseline.source }}</dd></div>
+        </dl>
+
+        @if (exclusionRows().length) {
+          <h3 class="section-title">Excluded from the pool</h3>
+          <table class="mini">
+            <tbody>
+              @for (row of exclusionRows(); track row.reason) {
+                <tr>
+                  <td class="mono">{{ row.count }}</td>
+                  <td class="muted">{{ row.reason }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+
+        <div class="notice warn caveat">{{ r.caveat }}</div>
+      </div>
+    </div>
+  }
+
+  <div class="card">
+    <div class="card-head baselines-head">
+      <div>
+        <h2>Baseline history</h2>
+        <p class="muted small blurb">
+          Every version across every test, instrument and lot. Baselines are append-only: a newer
+          row supersedes an older one by being effective later, and the older one stays.
+        </p>
+      </div>
+      <button (click)="loadBaselines()" [disabled]="loadingBaselines()">Reload</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th></th>
+            <th>Baseline</th>
+            <th>Test</th>
+            <th>Instrument</th>
+            <th>Lot</th>
+            <th>Centre</th>
+            <th>Sigma</th>
+            <th>Z</th>
+            <th>ARL0</th>
+            <th>ARL1</th>
+            <th>Method</th>
+            <th>Effective from</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (view of baselines(); track view.baseline.baselineId) {
+            <tr [class.superseded]="!view.inForce">
+              <td>
+                @if (view.inForce) {
+                  <span class="badge pass">in force</span>
+                } @else {
+                  <span class="badge skip">superseded</span>
+                }
+              </td>
+              <td class="mono small">{{ view.baseline.baselineId }}</td>
+              <td>{{ view.baseline.testCode }}</td>
+              <td class="small">{{ view.baseline.instrumentId }}</td>
+              <td class="small">{{ view.baseline.reagentLot || '—' }}</td>
+              <td class="mono small">{{ round(view.baseline.center, 4) }}</td>
+              <td class="mono small">{{ round(view.baseline.sigma, 4) }}</td>
+              <td class="mono small">{{ round(view.baseline.controlLimitZ, 3) }}</td>
+              <td class="mono small">
+                {{ view.baseline.arl0 ? view.baseline.arl0.toFixed(0) : '—' }}
+              </td>
+              <td class="mono small">
+                {{ view.baseline.arl1 ? view.baseline.arl1.toFixed(1) : '—' }}
+              </td>
+              <td>
+                @if (isPlaceholder(view)) {
+                  <span class="badge warning">placeholder</span>
+                } @else {
+                  <span class="small muted">{{ view.baseline.method }}</span>
+                }
+              </td>
+              <td class="mono small muted">{{ view.baseline.effectiveFrom }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="12" class="empty">
+                No baselines yet. Until one exists, the trend evaluator abstains with “no baseline
+                in force”.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,8 @@
+id,test_code,sex,age_min_years,age_max_years,repeat_low,repeat_high,dilution_low,dilution_high,unit,active
+RR-GLU-PED,GLUCOSE,ANY,0,18,40,300,40,600,mg/dL,true
+RR-GLU-M,GLUCOSE,MALE,18,65,50,350,50,700,mg/dL,true
+RR-GLU-F,GLUCOSE,FEMALE,18,65,50,340,50,700,mg/dL,true
+RR-GLU-SEN,GLUCOSE,ANY,65,200,50,400,50,800,mg/dL,true
+RR-FER-PED,FERRITIN,ANY,0,18,5,400,5,1500,ng/mL,true
+RR-FER-M,FERRITIN,MALE,18,200,5,800,5,3000,ng/mL,true
+RR-FER-F,FERRITIN,FEMALE,18,200,3,600,3,2500,ng/mL,true

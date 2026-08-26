@@ -1,0 +1,171 @@
+<div class="page">
+  <header class="page-head">
+    <h1>Process Batch</h1>
+    <p class="muted">
+      Runs the full two-tier pipeline: instrument-flag gating, Tier 1 stratified range checks,
+      demographic normalization into the trend pool, Westgard multirule QC, then the patient-based
+      trend. Every check that runs is appended to the audit ledger, pass, fail or skip.
+    </p>
+  </header>
+
+  <div class="card">
+    <div class="card-body form-row">
+      <div class="field grow">
+        <label for="batch-file">Batch file</label>
+        <input id="batch-file" type="file" accept=".csv,.xlsx,.xls" (change)="onFile($event)" />
+        <p class="faint small hint">
+          CSV with a <code>record_type</code> column, or an Excel workbook with
+          <code>Samples</code> and/or <code>QC</code> sheets.
+        </p>
+      </div>
+      <div class="field">
+        <label for="batch-id">Batch ID</label>
+        <input
+          id="batch-id"
+          type="text"
+          placeholder="derived from the filename"
+          [value]="batchId()"
+          (input)="batchId.set($any($event.target).value)"
+        />
+      </div>
+      <div class="field shrink">
+        <button class="primary run" (click)="run()" [disabled]="!canRun()">
+          {{ running() ? 'Processing…' : 'Process batch' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="notice error">{{ error() }}</div>
+  }
+
+  @if (result(); as r) {
+    <div class="card">
+      <div class="card-head result-head">
+        <div>
+          <h2>{{ r.batchId }}</h2>
+          <p class="faint small mono">{{ r.sourceName }}</p>
+        </div>
+        <button (click)="downloadReport()" [disabled]="downloading()">
+          {{ downloading() ? 'Preparing…' : 'Download .xlsx report' }}
+        </button>
+      </div>
+
+      <div class="card-body">
+        <div class="stats">
+          <div class="stat">
+            <span class="stat-value">{{ r.sampleCount }}</span>
+            <span class="stat-label">samples</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value">{{ r.qcCount }}</span>
+            <span class="stat-label">QC points</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value">{{ r.trendPointsPooled }}</span>
+            <span class="stat-label">pooled into trend</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value">{{ r.checksExecuted }}</span>
+            <span class="stat-label">checks run</span>
+          </div>
+          <div class="stat" [class.alarm]="r.flags.length > 0">
+            <span class="stat-value">{{ r.flags.length }}</span>
+            <span class="stat-label">flags raised</span>
+          </div>
+        </div>
+
+        <div class="outcome-row">
+          @for (outcome of outcomeOrder; track outcome) {
+            <span class="badge" [class]="'badge ' + outcome.toLowerCase()">
+              {{ outcome }} {{ outcomeCount(outcome) }}
+            </span>
+          }
+          @for (entry of ruleCounts(); track entry.rule) {
+            <span class="badge neutral">{{ entry.rule }} ×{{ entry.count }}</span>
+          }
+        </div>
+      </div>
+
+      @if (r.flags.length) {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Severity</th>
+                <th>Tier</th>
+                <th>Rule</th>
+                <th>Subject</th>
+                <th>Test</th>
+                <th>Observed</th>
+                <th>Expected</th>
+                <th>Message</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (flag of r.flags; track flag.flagId) {
+                <tr>
+                  <td><span class="badge" [class]="'badge ' + severityClass(flag)">{{ flag.severity }}</span></td>
+                  <td class="small muted">{{ flag.tier }}</td>
+                  <td class="mono small">{{ flag.ruleCode }}</td>
+                  <td class="mono">{{ flag.subjectId }}</td>
+                  <td class="small">{{ flag.testCode }}</td>
+                  <td class="mono small">{{ formatValue(flag.observedValue) }}</td>
+                  <td class="mono small muted">{{ formatRange(flag.expectedLow, flag.expectedHigh) }}</td>
+                  <td class="message">{{ flag.message }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="empty">
+          No flags raised. Check the skipped checks below before reading that as a clean batch.
+        </div>
+      }
+    </div>
+
+    <div class="card">
+      <div class="card-head skips-head">
+        <div>
+          <h2>Skipped checks ({{ skipped().length }})</h2>
+          <p class="muted small blurb">
+            Checks that could not render a verdict, and why. This is usually where the answer to
+            “why did this batch flag nothing?” lives.
+          </p>
+        </div>
+        <button (click)="showSkips.set(!showSkips())">
+          {{ showSkips() ? 'Hide' : 'Show' }}
+        </button>
+      </div>
+
+      @if (showSkips()) {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Rule</th>
+                <th>Subject</th>
+                <th>Test</th>
+                <th>Reason</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (skip of skipped(); track skip.executionId) {
+                <tr>
+                  <td class="mono small">{{ skip.ruleCode }}</td>
+                  <td class="mono">{{ skip.subjectId }}</td>
+                  <td class="small">{{ skip.testCode }}</td>
+                  <td class="message muted">{{ skip.detail }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="4" class="empty">Every check rendered a verdict.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+</div>

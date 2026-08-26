@@ -1,0 +1,9 @@
+id,flag_code,description,action,raise_flag,severity,active
+IFP-C,C,Clotted specimen,HARD_EXCLUDE,true,CRITICAL,true
+IFP-Q,Q,Quantity not sufficient (QNS),HARD_EXCLUDE,true,CRITICAL,true
+IFP-X,X,Instrument error during measurement,HARD_EXCLUDE,true,CRITICAL,true
+IFP-H,H,Haemolysis detected,SOFT_EXCLUDE_TREND,true,WARNING,true
+IFP-I,I,Icterus detected,SOFT_EXCLUDE_TREND,true,WARNING,true
+IFP-L,L,Lipaemia detected,SOFT_EXCLUDE_TREND,true,WARNING,true
+IFP-R,R,Rerun performed by operator,INFO,false,INFO,true
+IFP-D,D,Delta check triggered,INFO,false,INFO,true

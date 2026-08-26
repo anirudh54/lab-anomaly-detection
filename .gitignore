@@ -1,0 +1,47 @@
+# ── Build output ──────────────────────────────────────────────────────────────
+backend/target/
+frontend/dist/
+frontend/node_modules/
+frontend/.angular/
+
+# ── Editor / OS ───────────────────────────────────────────────────────────────
+.DS_Store
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+*.log
+
+# ── Runtime ledgers ───────────────────────────────────────────────────────────
+# Everything the pipeline writes is generated state, not source. It is recreated
+# on demand (DataContext.initialize builds the whole tree), so committing it only
+# produces noisy diffs and merge conflicts on append-only files.
+backend/data/audit/
+backend/data/flags/
+backend/data/flag_reviews/
+backend/data/trend/
+backend/data/qc_history/
+backend/data/reports/
+
+# ── Characterization data ─────────────────────────────────────────────────────
+# Reference-period exports. Synthetic ones are regenerable and large; REAL ones
+# are patient data and must never be committed. Ignored either way.
+backend/data/characterization/
+
+# ── Batch input ───────────────────────────────────────────────────────────────
+# IMPORTANT: everything here is ignored except the synthetic demo batch.
+#
+# data/input/ is where real batch files land, and a real batch is patient data —
+# names aside, it carries dates of birth, sex and results. Committing one to a
+# public repository would be very hard to undo: git history keeps it even after
+# the file is deleted, and GitHub keeps unreachable objects reachable by SHA.
+#
+# If you add a fixture that genuinely belongs in version control, un-ignore it
+# explicitly by name below, the same way BATCH-DEMO-001 is.
+backend/data/input/*
+!backend/data/input/BATCH-DEMO-001.csv
+
+# ── Committed on purpose ──────────────────────────────────────────────────────
+# backend/data/reference/*.csv  — config the tests read; DemoBatchTest asserts
+#                                 against these exact rows
+# backend/data/baselines/*.csv  — placeholder rows only, no tuned values

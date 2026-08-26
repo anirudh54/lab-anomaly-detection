@@ -1,0 +1,3 @@
+id,test_code,transform,truncation_type,truncation_low,truncation_high,window_size,min_window_volume,ewma_lambda,active
+TC-GLU,GLUCOSE,LINEAR,ABSOLUTE,40,400,60,60,0.2,true
+TC-FER,FERRITIN,LOG,ABSOLUTE,5,800,80,80,0.2,true

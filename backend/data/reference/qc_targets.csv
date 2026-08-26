@@ -1,0 +1,5 @@
+id,test_code,instrument_id,level,reagent_lot,target_mean,target_sd,active
+QT-GLU-L1,GLUCOSE,INSTR1,LEVEL1,,80,2.5,true
+QT-GLU-L2,GLUCOSE,INSTR1,LEVEL2,,240,7,true
+QT-FER-L1,FERRITIN,INSTR2,LEVEL1,,40,3,true
+QT-FER-L2,FERRITIN,INSTR2,LEVEL2,,250,15,true

@@ -1,0 +1,8 @@
+id,test_code,sex,age_min_years,age_max_years,reference_median,reference_sd,source,active
+SR-GLU-PED,GLUCOSE,ANY,0,18,88,12,seed fixture — replace with a local reference-period estimate,true
+SR-GLU-M,GLUCOSE,MALE,18,65,95,15,seed fixture — replace with a local reference-period estimate,true
+SR-GLU-F,GLUCOSE,FEMALE,18,65,92,14,seed fixture — replace with a local reference-period estimate,true
+SR-GLU-SEN,GLUCOSE,ANY,65,200,102,18,seed fixture — replace with a local reference-period estimate,true
+SR-FER-PED,FERRITIN,ANY,0,18,35,18,seed fixture — replace with a local reference-period estimate,true
+SR-FER-M,FERRITIN,MALE,18,200,120,60,seed fixture — replace with a local reference-period estimate,true
+SR-FER-F,FERRITIN,FEMALE,18,200,45,28,seed fixture — replace with a local reference-period estimate,true

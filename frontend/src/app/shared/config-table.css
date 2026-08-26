@@ -1,0 +1,68 @@
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.blurb {
+  margin: 6px 0 0;
+  max-width: 78ch;
+}
+
+.file {
+  margin: 6px 0 0;
+}
+
+.head-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.pb-0 {
+  padding-bottom: 0;
+}
+
+.id-col {
+  width: 90px;
+}
+
+.actions-col {
+  width: 1%;
+}
+
+.actions {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.actions button + button {
+  margin-left: 4px;
+}
+
+.actions .small {
+  margin-right: 6px;
+}
+
+tr.editing {
+  background: var(--accent-soft);
+}
+
+tr.editing:hover {
+  background: var(--accent-soft);
+}
+
+tr.editing td {
+  padding: 6px 8px;
+}
+
+tr.inactive td:not(.actions) {
+  opacity: 0.55;
+}
+
+td input[type='text'],
+td input[type='number'],
+td select {
+  min-width: 90px;
+}

@@ -1,0 +1,32 @@
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-name">Lab Anomaly</span>
+      <span class="brand-sub">two-tier detection</span>
+    </div>
+
+    <nav>
+      <p class="nav-heading">Run</p>
+      <a routerLink="/process" routerLinkActive="active">Process Batch</a>
+      <a routerLink="/tune" routerLinkActive="active">Tune Baseline</a>
+
+      <p class="nav-heading">Rules</p>
+      @for (resource of rules; track resource.route) {
+        <a [routerLink]="['/rules', resource.route]" routerLinkActive="active">
+          {{ resource.title }}
+        </a>
+      }
+    </nav>
+
+    <div class="sidebar-foot">
+      <p class="faint small">
+        No database — every piece of state is an append-only CSV ledger under
+        <code>data/</code>.
+      </p>
+    </div>
+  </aside>
+
+  <main class="content">
+    <router-outlet />
+  </main>
+</div>

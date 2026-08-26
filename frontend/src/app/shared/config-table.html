@@ -1,0 +1,170 @@
+<div class="card">
+  <div class="card-head head">
+    <div>
+      <h2>{{ def().title }}</h2>
+      <p class="muted small blurb">{{ def().blurb }}</p>
+      <p class="faint small mono file">{{ def().file }}</p>
+    </div>
+    <div class="head-actions">
+      <button (click)="reload()" [disabled]="loading()">Reload</button>
+      <button class="primary" (click)="startCreate()" [disabled]="loading() || isCreating()">
+        Add row
+      </button>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="card-body pb-0"><div class="notice error">{{ error() }}</div></div>
+  }
+  @if (notice()) {
+    <div class="card-body pb-0"><div class="notice ok">{{ notice() }}</div></div>
+  }
+
+  @if (loading()) {
+    <div class="empty">Loading…</div>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="id-col">ID</th>
+            @for (column of def().columns; track column.key) {
+              <th>{{ column.label }}</th>
+            }
+            <th class="actions-col"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (isCreating()) {
+            <tr class="editing">
+              <td class="faint mono">new</td>
+              @for (column of def().columns; track column.key) {
+                <td>
+                  @switch (column.kind) {
+                    @case ('boolean') {
+                      <input
+                        type="checkbox"
+                        [checked]="$any(draftValue(column))"
+                        (change)="onCheck(column, $event)"
+                      />
+                    }
+                    @case ('select') {
+                      <select [value]="draftValue(column)" (change)="onText(column, $event)">
+                        @for (option of column.options; track option) {
+                          <option [value]="option">{{ option }}</option>
+                        }
+                      </select>
+                    }
+                    @case ('number') {
+                      <input
+                        type="number"
+                        [step]="column.step ?? 1"
+                        [value]="draftValue(column)"
+                        (input)="onText(column, $event)"
+                      />
+                    }
+                    @default {
+                      <input
+                        type="text"
+                        [placeholder]="column.hint ?? ''"
+                        [value]="draftValue(column)"
+                        (input)="onText(column, $event)"
+                      />
+                    }
+                  }
+                </td>
+              }
+              <td class="actions">
+                <button class="primary" (click)="save()" [disabled]="saving()">Create</button>
+                <button (click)="cancel()" [disabled]="saving()">Cancel</button>
+              </td>
+            </tr>
+          }
+
+          @for (row of rows(); track row.id) {
+            @if (editingId() === row.id) {
+              <tr class="editing">
+                <td class="faint mono">{{ row.id }}</td>
+                @for (column of def().columns; track column.key) {
+                  <td>
+                    @switch (column.kind) {
+                      @case ('boolean') {
+                        <input
+                          type="checkbox"
+                          [checked]="$any(draftValue(column))"
+                          (change)="onCheck(column, $event)"
+                        />
+                      }
+                      @case ('select') {
+                        <select [value]="draftValue(column)" (change)="onText(column, $event)">
+                          @for (option of column.options; track option) {
+                            <option [value]="option">{{ option }}</option>
+                          }
+                        </select>
+                      }
+                      @case ('number') {
+                        <input
+                          type="number"
+                          [step]="column.step ?? 1"
+                          [value]="draftValue(column)"
+                          (input)="onText(column, $event)"
+                        />
+                      }
+                      @default {
+                        <input
+                          type="text"
+                          [placeholder]="column.hint ?? ''"
+                          [value]="draftValue(column)"
+                          (input)="onText(column, $event)"
+                        />
+                      }
+                    }
+                  </td>
+                }
+                <td class="actions">
+                  <button class="primary" (click)="save()" [disabled]="saving()">Save</button>
+                  <button (click)="cancel()" [disabled]="saving()">Cancel</button>
+                </td>
+              </tr>
+            } @else {
+              <tr [class.inactive]="row['active'] === false">
+                <td class="faint mono">{{ row.id }}</td>
+                @for (column of def().columns; track column.key) {
+                  <td>
+                    @if (column.kind === 'boolean') {
+                      <span class="badge" [class.pass]="row[column.key]" [class.skip]="!row[column.key]">
+                        {{ value(row, column) }}
+                      </span>
+                    } @else {
+                      {{ value(row, column) }}
+                    }
+                  </td>
+                }
+                <td class="actions">
+                  @if (confirmingDeleteId() === row.id) {
+                    <span class="small muted">Delete?</span>
+                    <button class="danger" (click)="confirmDelete(row)" [disabled]="saving()">
+                      Yes
+                    </button>
+                    <button (click)="confirmingDeleteId.set(null)">No</button>
+                  } @else {
+                    <button class="link" (click)="startEdit(row)">Edit</button>
+                    <button class="link danger" (click)="askDelete(row)">Delete</button>
+                  }
+                </td>
+              </tr>
+            }
+          } @empty {
+            @if (!isCreating()) {
+              <tr>
+                <td [attr.colspan]="def().columns.length + 2" class="empty">
+                  No rows yet. Every check backed by this table will record a skip until one exists.
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
